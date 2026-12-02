@@ -4,7 +4,7 @@ This file is the machine-oriented entry point for agents working on Queryable or
 
 ## Supported baseline
 
-- Queryable Maven plugin: `3.0.15`
+- Queryable Maven plugin: `3.0.16`
 - Quarkus examples: `3.39.5`
 - Java: `21`
 - Maven coordinates: `it.n-ess.queryable:queryable-maven-plugin`
@@ -40,7 +40,7 @@ Add the plugin to the consuming project's `pom.xml`:
 <plugin>
     <groupId>it.n-ess.queryable</groupId>
     <artifactId>queryable-maven-plugin</artifactId>
-    <version>3.0.15</version>
+    <version>3.0.16</version>
 </plugin>
 ```
 
@@ -78,6 +78,7 @@ Rules for `classes` and `excludeClasses`:
 - Whitespace and duplicate names are ignored.
 - Unknown names are ignored.
 - An explicit list takes precedence over `@QInclude`.
+- With an explicit list, V3 parses only selected classes and their local superclasses; only selected classes are regenerated.
 - `excludeClasses` takes precedence over `classes` and `@QInclude`.
 - Explicitly excluded classes are not parsed or regenerated.
 - `@QExclude` is always respected.

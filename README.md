@@ -144,7 +144,7 @@ We will have inside the pom.xml:
 
 Add queryable to your project:
 ```
-./mvnw it.n-ess.queryable:queryable-maven-plugin:3.0.15:add
+./mvnw it.n-ess.queryable:queryable-maven-plugin:3.0.16:add
 ```
 
 or directly on the pom.xml:
@@ -154,7 +154,7 @@ or directly on the pom.xml:
 <dependency>
     <groupId>it.n-ess.queryable</groupId>
     <artifactId>queryable-maven-plugin</artifactId>
-    <version>3.0.15</version>
+    <version>3.0.16</version>
 </dependency>
 ```
 
@@ -167,7 +167,7 @@ In build section add plugin:
         <plugin>
             <groupId>it.n-ess.queryable</groupId>
             <artifactId>queryable-maven-plugin</artifactId>
-            <version>3.0.15</version>
+            <version>3.0.16</version>
         </plugin>
     </plugins>
 </build>
@@ -182,7 +182,7 @@ Some avaliable options in the configuration:
         <plugin>
             <groupId>it.n-ess.queryable</groupId>
             <artifactId>queryable-maven-plugin</artifactId>
-            <version>3.0.15</version>
+            <version>3.0.16</version>
             <configuration>
                 <!-- default is false -->
                 <removeAnnotations>false</removeAnnotations>
@@ -240,7 +240,7 @@ To process all eligible model classes except specific ones:
 ./mvnw queryable:source -DexcludeClasses=Customer,Order
 ```
 
-`classes` and `excludeClasses` accept comma-separated simple class names. Explicitly excluded classes are not parsed or regenerated. Exclusions take precedence over explicit inclusions and `@QInclude`. Classes annotated with `@QExclude` remain excluded.
+`classes` and `excludeClasses` accept comma-separated simple class names. With `classes`, only selected classes and their local superclasses are parsed; only selected classes are regenerated. Explicitly excluded classes are not parsed or regenerated. Exclusions take precedence over explicit inclusions and `@QInclude`. Classes annotated with `@QExclude` remain excluded.
 
 ### Mirror Model Subpackages In REST Services (V3 And V4, Since 3.0.12)
 
@@ -250,7 +250,7 @@ Enable this option in the plugin configuration of the consuming project's `pom.x
 <plugin>
     <groupId>it.n-ess.queryable</groupId>
     <artifactId>queryable-maven-plugin</artifactId>
-    <version>3.0.15</version>
+    <version>3.0.16</version>
     <configuration>
         <useModelSubPackage>true</useModelSubPackage>
     </configuration>
@@ -1095,7 +1095,7 @@ To build qeex messages in app properties, setup plugin as
             <plugin>
                 <groupId>it.n-ess.queryable</groupId>
                 <artifactId>queryable-maven-plugin</artifactId>
-                <version>3.0.15</version>
+                <version>3.0.16</version>
                 <executions>
                     <execution>
                         <phase>generate-resources</phase>

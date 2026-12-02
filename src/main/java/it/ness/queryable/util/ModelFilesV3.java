@@ -44,11 +44,50 @@ public class ModelFilesV3 {
         if (modelFileNames != null && modelFileNames.length > 0) {
             if (log != null) log.info("Total model classes found : " + modelFileNames.length);
             if (log != null) log.info("model class file names : " + Arrays.toString(modelFileNames));
+            if (!requestedClasses.isEmpty()) {
+                modelFileNames = selectModelsAndParents(f, modelFileNames);
+            }
             resolveConstant(log, parameters);
             isParsingSuccessful = resolveFilterDefs(log, parameters);
         } else {
             log.error("No model classes found in path :" + parameters.modelPath);
         }
+    }
+
+    private String[] selectModelsAndParents(File modelPath, String[] discoveredFiles) {
+        Map<String, String> filesByClass = new LinkedHashMap<>();
+        for (String fileName : discoveredFiles) {
+            filesByClass.putIfAbsent(StringUtil.getClassNameFromFileName(fileName), fileName);
+        }
+        Set<String> selectedFiles = new LinkedHashSet<>();
+        Set<String> visiting = new HashSet<>();
+        for (String className : requestedClasses) {
+            addModelAndParent(modelPath, className, filesByClass, selectedFiles, visiting);
+        }
+        return selectedFiles.toArray(new String[0]);
+    }
+
+    private void addModelAndParent(File modelPath, String className, Map<String, String> filesByClass,
+                                   Set<String> selectedFiles, Set<String> visiting) {
+        String fileName = filesByClass.get(className);
+        if (fileName == null || requestedExcludedClasses.contains(className) || selectedFiles.contains(fileName)) {
+            return;
+        }
+        if (!visiting.add(className)) {
+            throw new IllegalStateException("Circular model inheritance involving " + className);
+        }
+        try {
+            JavaClassSource javaClass = Roaster.parse(JavaClassSource.class, new File(modelPath, fileName));
+            String superClassName = javaClass.getSuperType();
+            if (superClassName != null) {
+                superClassName = superClassName.substring(superClassName.lastIndexOf('.') + 1);
+                addModelAndParent(modelPath, superClassName, filesByClass, selectedFiles, visiting);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot parse selected model " + fileName, e);
+        }
+        visiting.remove(className);
+        selectedFiles.add(fileName);
     }
 
     public Set<FilterDefBase> getFilterDef(final String className, final FilterType filterType) {
@@ -216,7 +255,7 @@ public class ModelFilesV3 {
                      */
                     // if the superclass is PanacheEntityBase or is resolved, continue with parsing filterdef
                     Map<FilterType, LinkedHashSet<FilterDefBase>> allFilterDefs = new LinkedHashMap<>();
-                    if (resolvedModels.contains(superClassName)) {
+                    if (resolvedModels.contains(superClassName) && filterDefMap.containsKey(superClassName)) {
                         if (log != null)
                             log.info("Inheriting ALL FilterDefs for class " + modelName + " from " + superClassName);
                         // inherit all filterdefs

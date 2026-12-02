@@ -1,0 +1,5 @@
+assert new File(basedir, 'src/main/java/example/application/service/rs/CustomerServiceRs.java').isFile()
+assert !new File(basedir, 'src/main/java/example/application/service/rs/UnrelatedServiceRs.java').exists()
+assert !new File(basedir, 'src/main/java/example/application/service/rs/StatusServiceRs.java').exists()
+assert new File(basedir, 'src/main/java/example/application/model/enums/Status.java').text.contains('enum Status')
+assert new File(basedir, 'src/main/java/example/application/model/pojo/Unrelated.java').text.contains('interface Unrelated')

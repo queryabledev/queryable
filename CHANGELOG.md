@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.16
+
+### Fixed Bugs
+
+- V3 `queryable:source -Dclasses=...` now parses only selected models and their local superclasses, avoiding failures caused by unrelated enums, interfaces, or other Java files in the model tree. Only selected models are regenerated; exclusions and inherited filters remain respected.
+
+**Full Changelog**: https://github.com/n-essio/queryable/compare/3.0.15...3.0.16
+
 ## 3.0.15
 
 ### Fixed Bugs

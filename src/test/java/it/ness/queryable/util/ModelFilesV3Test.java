@@ -1,6 +1,7 @@
 package it.ness.queryable.util;
 
 import it.ness.queryable.model.api.Parameters;
+import it.ness.queryable.model.enums.FilterType;
 import it.ness.queryable.builder.QueryableV3Builder;
 import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.jboss.forge.roaster.Roaster;
@@ -135,5 +136,86 @@ public class ModelFilesV3Test {
         assertTrue(modelFiles.isParsingSuccessful);
         assertArrayEquals(new String[0], modelFiles.getModelFileNames());
         assertNull(modelFiles.getQualifiedClassName("Customer"));
+    }
+
+    @Test
+    public void selectedModelIgnoresUnrelatedSourcesAndInheritsParentFilters() throws Exception {
+        File modelPath = temporaryFolder.newFolder("selected-model");
+        File nested = new File(modelPath, "enums");
+        assertTrue(nested.mkdir());
+        File outputPath = temporaryFolder.newFolder("selected-output");
+        Files.writeString(new File(nested, "Status.java").toPath(), "package example.model.enums; public enum Status { ACTIVE }");
+        Files.writeString(new File(modelPath, "Unrelated.java").toPath(), "not a Java class");
+        Files.writeString(new File(modelPath, "ZParent.java").toPath(), """
+                package example.model;
+                import it.ness.queryable.annotations.Q;
+                public class ZParent extends PanacheEntityBase { @Q public String parentField; }
+                """);
+        File selected = new File(modelPath, "Customer.java");
+        Files.writeString(selected.toPath(), """
+                package example.model;
+                import it.ness.queryable.annotations.Q;
+                import it.ness.queryable.annotations.QRs;
+                @QRs("CUSTOMER_PATH")
+                public class Customer extends ZParent { @Q public String name; }
+                """);
+        String parentBefore = Files.readString(new File(modelPath, "ZParent.java").toPath());
+        String unrelatedBefore = Files.readString(new File(modelPath, "Unrelated.java").toPath());
+        SystemStreamLog log = new SystemStreamLog();
+        Parameters parameters = new Parameters(log, "example", "application", false,
+                "model", "service/rs", outputPath.getAbsolutePath(), false, true, true, null);
+        parameters.modelPath = modelPath.getAbsolutePath();
+        parameters.serviceRsPath = new File(outputPath, "example/application/service/rs").getAbsolutePath();
+        parameters.setClasses("Customer,Missing");
+
+        ModelFilesV3 modelFiles = new ModelFilesV3(log, parameters);
+        assertTrue(modelFiles.isParsingSuccessful);
+        assertArrayEquals(new String[]{"Customer.java"}, modelFiles.getModelFileNames());
+        assertEquals(2, modelFiles.getFilterDef("Customer", FilterType.POSTQUERY).size());
+        QueryableV3Builder.generateSources(modelFiles, log, parameters);
+        assertTrue(new File(parameters.serviceRsPath, "CustomerServiceRs.java").isFile());
+        assertFalse(new File(parameters.serviceRsPath, "ZParentServiceRs.java").exists());
+        assertEquals(parentBefore, Files.readString(new File(modelPath, "ZParent.java").toPath()));
+        assertEquals(unrelatedBefore, Files.readString(new File(modelPath, "Unrelated.java").toPath()));
+    }
+
+    @Test
+    public void excludedAndUnknownSelectionsDoNotParseAnySources() throws Exception {
+        File modelPath = temporaryFolder.newFolder("excluded-selection");
+        Files.writeString(new File(modelPath, "Customer.java").toPath(), "not a Java class");
+        SystemStreamLog log = new SystemStreamLog();
+        Parameters parameters = new Parameters(log, "example", "application", false,
+                "model", "service/rs", "target/generated-sources", false, true, true, null);
+        parameters.modelPath = modelPath.getAbsolutePath();
+        parameters.setClasses("Customer,Missing");
+        parameters.setExcludedClasses("Customer");
+
+        ModelFilesV3 modelFiles = new ModelFilesV3(log, parameters);
+
+        assertTrue(modelFiles.isParsingSuccessful);
+        assertArrayEquals(new String[0], modelFiles.getModelFileNames());
+    }
+
+    @Test
+    public void selectedChildDoesNotInheritFromExcludedParent() throws Exception {
+        File modelPath = temporaryFolder.newFolder("excluded-parent");
+        Files.writeString(new File(modelPath, "Parent.java").toPath(), """
+                package example;
+                @QExclude public class Parent extends PanacheEntityBase {}
+                """);
+        Files.writeString(new File(modelPath, "Child.java").toPath(), """
+                package example;
+                public class Child extends Parent {}
+                """);
+        SystemStreamLog log = new SystemStreamLog();
+        Parameters parameters = new Parameters(log, "example", "application", false,
+                "model", "service/rs", "target/generated-sources", false, true, true, null);
+        parameters.modelPath = modelPath.getAbsolutePath();
+        parameters.setClasses("Child");
+
+        ModelFilesV3 modelFiles = new ModelFilesV3(log, parameters);
+
+        assertTrue(modelFiles.isParsingSuccessful);
+        assertArrayEquals(new String[]{"Child.java"}, modelFiles.getModelFileNames());
     }
 }

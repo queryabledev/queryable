@@ -10,7 +10,7 @@ Coordinates:
 ```xml
 <groupId>it.n-ess.queryable</groupId>
 <artifactId>queryable-maven-plugin</artifactId>
-<version>3.0.15</version>
+<version>3.0.16</version>
 ```
 
 Initialize the minimal API and sample entity once:
@@ -38,8 +38,9 @@ Select or exclude model classes with comma-separated simple class names:
 ./mvnw queryable:source -DexcludeClasses=Customer,Order
 ```
 
-Whitespace and duplicate names are ignored. Exclusions take precedence over
-selections and `@QInclude`. `@QExclude` is always respected.
+Whitespace and duplicate names are ignored. V3 parses only selected classes and
+their local superclasses; only selected classes are regenerated. Exclusions take
+precedence over selections and `@QInclude`. `@QExclude` is always respected.
 
 ## Filter annotations
 
