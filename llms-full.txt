@@ -10,7 +10,7 @@ Coordinates:
 ```xml
 <groupId>it.n-ess.queryable</groupId>
 <artifactId>queryable-maven-plugin</artifactId>
-<version>3.0.16</version>
+<version>3.0.17</version>
 ```
 
 Initialize the minimal API and sample entity once:
@@ -41,6 +41,14 @@ Select or exclude model classes with comma-separated simple class names:
 Whitespace and duplicate names are ignored. V3 parses only selected classes and
 their local superclasses; only selected classes are regenerated. Exclusions take
 precedence over selections and `@QInclude`. `@QExclude` is always respected.
+
+## Experimental V3 migration
+
+Run `./mvnw queryable:migrate` for read-only analysis, then optionally
+`./mvnw queryable:migrate -Dmigrate.apply=true` in a copy or clean checkout.
+Run the subsequent build in a separate Maven invocation. Unsupported customizations
+block application; review the migration report and README migration guide for
+supported version pairs and lifecycle, filter, and HTTP behavior differences.
 
 ## Filter annotations
 

@@ -93,6 +93,107 @@ https://prj.n-ess.it/api/v1/customers?obj.code=xxxx&like.name=yyyy
 ```
 You can find more examples <a href="API.MD">in the api rules page.</a>
 
+## Migrating to the Quarkus extension
+
+The `migrate` goal first provides a read-only inventory of legacy services,
+actions and Hibernate filters:
+
+```bash
+./mvnw queryable:migrate
+```
+
+Available since plugin version 3.0.17, the analysis
+scans UTF-8 Java files in `src/main/java` and reports potential migration work.
+It identifies some definitions matching the V3 generated shape, including
+legacy plural `QList` parameter names, but does not prove that they were
+generated or that removing them is safe. For a limited subset it also prepares
+entity and POM rewrites in memory. The report includes reasons individual
+previews are blocked.
+
+To apply the **experimental V3 migration**, use a copy or a clean version
+control checkout:
+
+```bash
+./mvnw queryable:migrate -Dmigrate.apply=true
+```
+
+The goal prepares changes before writing and attempts rollback if a write fails.
+It requires an explicitly declared Quarkus BOM and currently supports the
+verified pairs Quarkus 3.40.1 / extension 3.18 and Quarkus 4.0.1 / extension
+4.0.6. Run the migration and the subsequent build as separate Maven invocations:
+Maven does not reload the modified POM during the same invocation.
+Parent or multi-module POMs and other plugin goals need manual review.
+It replaces the plugin dependency with the extension, switches supported
+RESTEasy Classic dependencies and multipart imports to Quarkus REST, and moves
+`@QRs` to a custom resource when one is needed.
+
+Simple services, including those with compatible pre-actions, become `QueryableRsListener`
+implementations, with `@QRs` on the entity. For pre-actions, the migration generates
+annotated listener methods and a shared REST Data exception mapper that preserves the
+legacy bad-request response. Other REST Data failures delegate to Quarkus's mapper.
+On native PUT, Quarkus looks up the record and handles the ID before the listener's
+`@PreUpdate`; unlike V3, a missing record, database failure or ID mismatch can take
+precedence over pre-action validation. Review this intentional behavior change.
+If source code references `RestDataPanacheException`, the goal keeps a custom resource
+instead of replacing a potential existing mapper. Review mappers supplied by dependencies.
+Entity-replacing updates, `afterPersist` actions and supported custom routes use
+`QueryableResource`. Autonomous annotated CRUD overrides are retained as direct
+Jakarta REST routes; legacy item paths of the form `/{id:[^/]+}` become `/{id}`.
+An uncomplicated `getId` returning the entity's `@Id` field is removed when
+its remaining calls can be safely rewritten as field accesses. It does not by
+itself require a custom resource; lifecycle actions and routes may still do so.
+Inherited response helpers are referenced only when their existing static
+implementations are available. Overrides that still call legacy CRUD methods
+are not supported. Unsupported services block the entire application without
+writing files; migrate their custom behavior explicitly before retrying.
+Supported pre-actions execute once; exceptions use the legacy response helper for
+the existing bad-request response. The extension handles
+ordinary collection searches; recognised generated Hibernate filters are removed.
+The entity rewrite also removes unused explicit imports, retaining wildcard imports.
+For searches migrated to the extension, recognised temporal filters use its
+native `@Q`. Its `from` and `to` parameters exclude the boundary; clients that
+need the former inclusive behavior must use `efrom` and `eto`.
+For entities without legacy field filters, direct string Hibernate filters with
+one or more required parameters in the supported search shape are preserved and
+contributed by `QueryableResource.list` using `context.filter`.
+Static filter helpers are also supported when the generated search and helper
+usage can be verified: the goal adds `QueryableContext` overloads, preserves
+custom Hibernate definitions and retains the helper's parameter conversions,
+conditions and defaults. Generated field filters are migrated separately.
+The specific owner-filter pattern used by Widget is also supported: the existing
+owner-aware `find` is retained for GET and DELETE, while the list contributes
+the owner and trimmed `obj.ids` filters. The `/execute` route retains its legacy
+comma splitting. The owner filter SQL condition is parenthesized to combine it
+correctly with other predicates; this can change results that depended on legacy
+SQL operator precedence. GET/DELETE not-found bodies and exception handling
+also differ and must be reviewed. Other custom owner checks, unknown helper calls,
+overlapping or unresolved filter names, and `postList` actions still block
+application and require manual migration.
+Detection cannot prove that every custom search was recognised. Native services no longer expose
+the legacy `/listSize` and `/{id}/exist` routes; collection responses include
+the filtered `listSize` header. Test imports are updated where possible;
+tests that call removed legacy service methods must be migrated separately and
+may otherwise fail to compile. Assertions about entity-level `@QRs` and removed
+filter definitions also need review.
+Inspect custom source roots and remaining references separately.
+
+The entity conversion maps legacy `QNil` to extension `QNotNil` and vice versa,
+retaining the original parameter prefix: their generated null predicates are
+opposite in the two implementations. The extension also activates these filters
+for blank parameters, unlike V3.
+
+Before deploying a migrated application, compare both implementations against
+a consistent dataset, including HTTP status, `listSize`, pagination headers,
+ordered JSON and query parameters. Native `from` and `to` boundaries are
+exclusive rather than inclusive.
+Take particular care with date ranges,
+plural `QList` parameters and lifecycle actions. V3 rounds `startRow` down to
+the current page, unlike the extension's exact offset; `pageSize=0` can also
+produce a different response header. The legacy `/listSize` and `/{id}/exist`
+routes must be checked separately. Blank values, list parsing and additional
+filter operators can change query results. Do not replay write requests
+against production as a comparison test.
+
 The boring process is:
 
 - the writing of hibernate filters
@@ -144,7 +245,7 @@ We will have inside the pom.xml:
 
 Add queryable to your project:
 ```
-./mvnw it.n-ess.queryable:queryable-maven-plugin:3.0.16:add
+./mvnw it.n-ess.queryable:queryable-maven-plugin:3.0.17:add
 ```
 
 or directly on the pom.xml:
@@ -154,7 +255,7 @@ or directly on the pom.xml:
 <dependency>
     <groupId>it.n-ess.queryable</groupId>
     <artifactId>queryable-maven-plugin</artifactId>
-    <version>3.0.16</version>
+    <version>3.0.17</version>
 </dependency>
 ```
 
@@ -167,7 +268,7 @@ In build section add plugin:
         <plugin>
             <groupId>it.n-ess.queryable</groupId>
             <artifactId>queryable-maven-plugin</artifactId>
-            <version>3.0.16</version>
+            <version>3.0.17</version>
         </plugin>
     </plugins>
 </build>
@@ -182,7 +283,7 @@ Some avaliable options in the configuration:
         <plugin>
             <groupId>it.n-ess.queryable</groupId>
             <artifactId>queryable-maven-plugin</artifactId>
-            <version>3.0.16</version>
+            <version>3.0.17</version>
             <configuration>
                 <!-- default is false -->
                 <removeAnnotations>false</removeAnnotations>
@@ -250,7 +351,7 @@ Enable this option in the plugin configuration of the consuming project's `pom.x
 <plugin>
     <groupId>it.n-ess.queryable</groupId>
     <artifactId>queryable-maven-plugin</artifactId>
-    <version>3.0.16</version>
+    <version>3.0.17</version>
     <configuration>
         <useModelSubPackage>true</useModelSubPackage>
     </configuration>
@@ -1095,7 +1196,7 @@ To build qeex messages in app properties, setup plugin as
             <plugin>
                 <groupId>it.n-ess.queryable</groupId>
                 <artifactId>queryable-maven-plugin</artifactId>
-                <version>3.0.16</version>
+                <version>3.0.17</version>
                 <executions>
                     <execution>
                         <phase>generate-resources</phase>

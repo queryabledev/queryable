@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.17
+
+### Experimental V3 Migration
+
+- Added `queryable:migrate` to analyze legacy services and, with `-Dmigrate.apply=true`,
+  prepare and apply supported migrations to the Quarkus Queryable extension.
+- Migrates supported generated filters, complex filters, routes and lifecycle actions;
+  unsupported customizations block application. Review the migration report and
+  behavioral differences before deploying; see the README migration guide.
+
+**Full Changelog**: https://github.com/n-essio/queryable/compare/3.0.16...3.0.17
+
 ## 3.0.16
 
 ### Fixed Bugs

@@ -165,9 +165,9 @@ public class MojoUtilsTest {
 
         assertEquals("it.n-ess.queryable", model.getDependencies().get(0).getGroupId());
         assertEquals("queryable-maven-plugin", model.getDependencies().get(0).getArtifactId());
-        assertEquals("3.0.16", model.getDependencies().get(0).getVersion());
+        assertEquals("3.0.17", model.getDependencies().get(0).getVersion());
         assertEquals("it.n-ess.queryable", model.getBuild().getPlugins().get(0).getGroupId());
         assertEquals("queryable-maven-plugin", model.getBuild().getPlugins().get(0).getArtifactId());
-        assertEquals("3.0.16", model.getBuild().getPlugins().get(0).getVersion());
+        assertEquals("3.0.17", model.getBuild().getPlugins().get(0).getVersion());
     }
 }

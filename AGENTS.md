@@ -4,7 +4,7 @@ This file is the machine-oriented entry point for agents working on Queryable or
 
 ## Supported baseline
 
-- Queryable Maven plugin: `3.0.16`
+- Queryable Maven plugin: `3.0.17`
 - Quarkus examples: `3.39.5`
 - Java: `21`
 - Maven coordinates: `it.n-ess.queryable:queryable-maven-plugin`
@@ -40,7 +40,7 @@ Add the plugin to the consuming project's `pom.xml`:
 <plugin>
     <groupId>it.n-ess.queryable</groupId>
     <artifactId>queryable-maven-plugin</artifactId>
-    <version>3.0.16</version>
+    <version>3.0.17</version>
 </plugin>
 ```
 
@@ -83,6 +83,14 @@ Rules for `classes` and `excludeClasses`:
 - Explicitly excluded classes are not parsed or regenerated.
 - `@QExclude` is always respected.
 - Omitting both parameters preserves the normal all-eligible-classes behavior.
+
+## Experimental V3 migration
+
+`queryable:migrate` analyzes the project without changing files.
+`queryable:migrate -Dmigrate.apply=true` applies supported V3 migration changes
+to a copy or clean checkout. Use separate Maven invocations for migration and the
+subsequent build. Review the report and the README migration guide for supported
+Quarkus versions, blockers, lifecycle and HTTP behavior differences.
 
 ## Model subpackages (V3 and V4)
 
